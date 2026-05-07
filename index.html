@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>도구 파일 관리</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+      background: #f4f2f8;
+      color: #2d2d3a;
+      min-height: 100vh;
+      padding: 40px 20px 60px;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .page-header {
+      margin-bottom: 32px;
+    }
+    .page-header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #1e1b3a;
+      letter-spacing: -0.5px;
+    }
+    .page-header p {
+      font-size: 13px;
+      color: #888;
+      margin-top: 6px;
+    }
+    .top-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 20px;
+    }
+    .btn-all {
+      background: #6c4fe3;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 22px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.15s;
+      font-family: inherit;
+    }
+    .btn-all:hover { background: #5a3fcf; }
+    .btn-all:active { background: #4a32b0; }
+    .btn-all svg { flex-shrink: 0; }
+    .file-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+    .file-card {
+      background: #fff;
+      border: 1px solid #e8e4f3;
+      border-radius: 12px;
+      padding: 18px 22px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      box-shadow: 0 1px 4px rgba(108,79,227,0.06);
+      transition: box-shadow 0.15s;
+    }
+    .file-card:hover { box-shadow: 0 3px 12px rgba(108,79,227,0.12); }
+    .file-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      background: #f0ecff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .file-icon svg { display: block; }
+    .file-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .file-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1e1b3a;
+      letter-spacing: -0.3px;
+    }
+    .file-meta {
+      font-size: 12px;
+      color: #a09bb8;
+      margin-top: 3px;
+    }
+    .btn-download {
+      background: #f0ecff;
+      color: #6c4fe3;
+      border: 1px solid #d8d0f7;
+      border-radius: 8px;
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+      font-family: inherit;
+      flex-shrink: 0;
+    }
+    .btn-download:hover { background: #e3dcff; border-color: #bdb3f0; }
+    .btn-download:active { background: #d4caff; }
+    .divider {
+      border: none;
+      border-top: 1px solid #e8e4f3;
+      margin: 0 0 28px;
+    }
+    .install-section {
+      background: #fff;
+      border: 1px solid #e8e4f3;
+      border-radius: 12px;
+      padding: 24px 26px;
+      box-shadow: 0 1px 4px rgba(108,79,227,0.04);
+    }
+    .install-section h2 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1e1b3a;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .install-steps {
+      list-style: none;
+      counter-reset: steps;
+    }
+    .install-steps li {
+      counter-increment: steps;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f3f0fb;
+      font-size: 13px;
+      line-height: 1.7;
+      color: #4a4560;
+    }
+    .install-steps li:last-child { border-bottom: none; }
+    .install-steps li::before {
+      content: counter(steps);
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #6c4fe3;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .install-steps li code {
+      background: #f0ecff;
+      color: #6c4fe3;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-family: 'SFMono-Regular', 'Consolas', monospace;
+    }
+    .note {
+      font-size: 12px;
+      color: #9b96b5;
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: #faf9ff;
+      border-radius: 8px;
+      border-left: 3px solid #d0c8f5;
+      line-height: 1.7;
+    }
+    .flash {
+      animation: flashBtn 0.5s ease;
+    }
+    @keyframes flashBtn {
+      0% { background: #6c4fe3; color: #fff; }
+      100% { background: #f0ecff; color: #6c4fe3; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="page-header">
+      <h1>도구 파일 관리</h1>
+      <p>설치에 필요한 파일을 다운로드하세요.</p>
+    </div>
+
+    <div class="top-actions">
+      <button class="btn-all" onclick="downloadAll()">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M8 2v8M5 7l3 3 3-3M2 12h12" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        전체 다운로드
+      </button>
+    </div>
+
+    <div class="file-list">
+
+      <div class="file-card">
+        <div class="file-icon">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+            <rect x="3" y="2" width="16" height="18" rx="3" fill="#e8e2ff" stroke="#b0a4ef" stroke-width="1.2"/>
+            <path d="M7 8h8M7 11h5" stroke="#8b7ddf" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="file-info">
+          <div class="file-name">manifest.json</div>
+          <div class="file-meta">플러그인 메타데이터 &nbsp;·&nbsp; 226 B</div>
+        </div>
+        <button class="btn-download" onclick="download('manifest.json')">다운로드</button>
+      </div>
+
+      <div class="file-card">
+        <div class="file-icon">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+            <rect x="3" y="2" width="16" height="18" rx="3" fill="#e8e2ff" stroke="#b0a4ef" stroke-width="1.2"/>
+            <path d="M7.5 8.5L10 11l-2.5 2.5M11.5 13.5h3" stroke="#8b7ddf" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="file-info">
+          <div class="file-name">code.js</div>
+          <div class="file-meta">플러그인 로직 &nbsp;·&nbsp; 5.9 KB</div>
+        </div>
+        <button class="btn-download" onclick="download('code.js')">다운로드</button>
+      </div>
+
+      <div class="file-card">
+        <div class="file-icon">
+          <svg width="22" height="22" viewBox="0 0 22 22" fill="none">
+            <rect x="3" y="2" width="16" height="18" rx="3" fill="#e8e2ff" stroke="#b0a4ef" stroke-width="1.2"/>
+            <path d="M7 8h8M7 11h6M7 14h4" stroke="#8b7ddf" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="file-info">
+          <div class="file-name">ui.html</div>
+          <div class="file-meta">플러그인 UI &nbsp;·&nbsp; 41.0 KB</div>
+        </div>
+        <button class="btn-download" onclick="download('ui.html')">다운로드</button>
+      </div>
+
+    </div>
+
+    <hr class="divider" />
+
+    <div class="install-section">
+      <h2>
+        <svg width="17" height="17" viewBox="0 0 17 17" fill="none">
+          <circle cx="8.5" cy="8.5" r="7.5" stroke="#6c4fe3" stroke-width="1.4"/>
+          <path d="M8.5 7v4M8.5 5.5v.5" stroke="#6c4fe3" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        설치 방법
+      </h2>
+      <ol class="install-steps">
+        <li>위 버튼으로 세 파일을 모두 다운로드한 후 같은 폴더에 저장하세요.</li>
+        <li>Figma 데스크탑 앱을 실행하고 메뉴에서 <code>Plugins</code> → <code>Development</code> → <code>Import plugin from manifest…</code>를 선택하세요.</li>
+        <li>다운로드한 폴더에서 <code>manifest.json</code> 파일을 선택하세요.</li>
+        <li>플러그인 목록에서 <code>QA AI 도우미</code>를 찾아 실행하세요.</li>
+        <li>플러그인 창에 OpenAI API 키(<code>sk-...</code>)를 입력하면 사용 준비가 완료됩니다.</li>
+      </ol>
+      <div class="note">
+        세 파일(<code>manifest.json</code>, <code>code.js</code>, <code>ui.html</code>)은 반드시 같은 폴더에 위치해야 합니다.<br/>
+        API 키는 로컬에만 저장되며 외부로 전송되지 않습니다.
+      </div>
+    </div>
+  </div>
+
+<script>
+  const FILES = {
+    'manifest.json': `{
+  "name": "QA AI 도우미",
+  "id": "qa-ai-assistant-plugin",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "networkAccess": {
+    "allowedDomains": ["https://api.openai.com"]
+  }
+}
+`,
+    'code.js': `figma.showUI(__html__, { width: 420, height: 750 });
+
+// 저장 설정 불러오기
+Promise.all([
+  figma.clientStorage.getAsync('api_key'),
+  figma.clientStorage.getAsync('correction_rules')
+]).then(([key, rules]) => {
+  if (key) figma.ui.postMessage({ type: 'load-key', key });
+  if (rules) figma.ui.postMessage({ type: 'load-rules', rules });
+});
+
+// 선택 변경 감지 → 미리 캐시 (버튼 클릭 시 선택이 풀리는 문제 방지)
+let cachedSelection = [];
+figma.on('selectionchange', () => {
+  cachedSelection = [...figma.currentPage.selection];
+  figma.ui.postMessage({
+    type: 'selection-changed',
+    count: cachedSelection.length,
+    name: cachedSelection.length > 0 ? cachedSelection[0].name : ''
+  });
+});
+
+// 이미지 형식 자동 감지
+function detectMime(bytes) {
+  if (bytes[0] === 0x89 && bytes[1] === 0x50) return 'image/png';
+  if (bytes[0] === 0xFF && bytes[1] === 0xD8) return 'image/jpeg';
+  if (bytes[0] === 0x47 && bytes[1] === 0x49) return 'image/gif';
+  if (bytes[0] === 0x52 && bytes[1] === 0x49) return 'image/webp';
+  return 'image/png';
+}
+
+// base64 변환 (btoa 없이)
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+function bytesToBase64(bytes) {
+  let result = '';
+  const len = bytes.length;
+  for (let i = 0; i < len; i += 3) {
+    const b1 = bytes[i];
+    const b2 = i + 1 < len ? bytes[i + 1] : 0;
+    const b3 = i + 2 < len ? bytes[i + 2] : 0;
+    result += B64[b1 >> 2];
+    result += B64[((b1 & 3) << 4) | (b2 >> 4)];
+    result += i + 1 < len ? B64[((b2 & 15) << 2) | (b3 >> 6)] : '=';
+    result += i + 2 < len ? B64[b3 & 63] : '=';
+  }
+  return result;
+}
+
+async function exportNode(node) {
+  const errors = [];
+
+  // 방법 1: exportAsync → PNG로 강제 변환 (형식 통일)
+  if (typeof node.exportAsync === 'function') {
+    try {
+      const bytes = await node.exportAsync({ format: 'PNG' });
+      return { base64: bytesToBase64(bytes), mime: 'image/png' };
+    } catch (e) {
+      errors.push('export: ' + e.message);
+    }
+  } else {
+    errors.push('export: 지원 안 함 (타입:' + node.type + ')');
+  }
+
+  // 방법 2: 이미지 fill 직접 읽기 (형식 자동 감지)
+  if ('fills' in node && Array.isArray(node.fills)) {
+    for (const fill of node.fills) {
+      if (fill.type === 'IMAGE' && fill.imageHash) {
+        try {
+          const bytes = await figma.getImageByHash(fill.imageHash).getBytesAsync();
+          const mime = detectMime(bytes);
+          return { base64: bytesToBase64(bytes), mime };
+        } catch (e) {
+          errors.push('fill: ' + e.message);
+        }
+      }
+    }
+  }
+
+  // 방법 3: 부모 노드
+  const parent = node.parent;
+  if (parent && parent.type !== 'PAGE' && parent.type !== 'DOCUMENT') {
+    if (typeof parent.exportAsync === 'function') {
+      try {
+        const bytes = await parent.exportAsync({ format: 'PNG' });
+        return { base64: bytesToBase64(bytes), mime: 'image/png' };
+      } catch (e) {
+        errors.push('parent: ' + e.message);
+      }
+    }
+  }
+
+  throw new Error(errors.join(' | '));
+}
+
+figma.ui.onmessage = async (msg) => {
+  if (msg.type === 'save-key') {
+    await figma.clientStorage.setAsync('api_key', msg.key);
+  }
+
+  if (msg.type === 'save-rules') {
+    await figma.clientStorage.setAsync('correction_rules', msg.rules);
+  }
+
+  if (msg.type === 'extract') {
+    // 현재 선택 또는 캐시된 선택 사용
+    const selection = figma.currentPage.selection.length > 0
+      ? [...figma.currentPage.selection]
+      : cachedSelection;
+
+    if (selection.length === 0) {
+      figma.ui.postMessage({
+        type: 'extract-error',
+        message: '피그마에서 이미지나 프레임을 먼저 선택해주세요!'
+      });
+      return;
+    }
+
+    const images = [];
+    const errors = [];
+
+    for (let i = 0; i < selection.length; i++) {
+      const node = selection[i];
+      figma.ui.postMessage({
+        type: 'extract-progress',
+        message: \`"\${node.name}" 처리 중... (\${i + 1}/\${selection.length})\`
+      });
+      try {
+        const base64 = await exportNode(node);
+        images.push({ id: node.id, name: node.name, base64: base64.base64, mime: base64.mime });
+      } catch (e) {
+        errors.push(\`"\${node.name}" (\${node.type}): \${e.message}\`);
+      }
+    }
+
+    if (images.length === 0) {
+      figma.ui.postMessage({
+        type: 'extract-error',
+        message: \`이미지를 가져오지 못했어요.\\n\\n\${errors.join('\\n')}\`
+      });
+    } else {
+      figma.ui.postMessage({ type: 'extracted', images, errors });
+    }
+  }
+
+  if (msg.type === 'insert-text') {
+    try {
+      await figma.loadFontAsync({ family: 'Inter', style: 'Regular' });
+      const textNode = figma.createText();
+      textNode.characters = msg.text;
+      textNode.fontSize = 14;
+      textNode.x = figma.viewport.center.x - 150;
+      textNode.y = figma.viewport.center.y;
+      figma.currentPage.appendChild(textNode);
+      figma.viewport.scrollAndZoomIntoView([textNode]);
+      figma.ui.postMessage({ type: 'insert-success' });
+    } catch (e) {
+      figma.ui.postMessage({ type: 'insert-error', message: e.message });
+    }
+  }
+
+  if (msg.type === 'insert-correction') {
+    try {
+      await figma.loadFontAsync({ family: 'Inter', style: 'Regular' });
+      const textNode = figma.createText();
+      const fullText = msg.segments.map(s => s.text).join('');
+      textNode.characters = fullText;
+      textNode.fontSize = 14;
+      let pos = 0;
+      for (const seg of msg.segments) {
+        if (seg.red) {
+          textNode.setRangeFills(pos, pos + seg.text.length, [
+            { type: 'SOLID', color: { r: 0.9, g: 0.1, b: 0.1 } }
+          ]);
+        }
+        pos += seg.text.length;
+      }
+      textNode.x = figma.viewport.center.x - 150;
+      textNode.y = figma.viewport.center.y;
+      figma.currentPage.appendChild(textNode);
+      figma.viewport.scrollAndZoomIntoView([textNode]);
+      figma.ui.postMessage({ type: 'insert-success' });
+    } catch (e) {
+      figma.ui.postMessage({ type: 'insert-error', message: e.message });
+    }
+  }
+};
+`,
+    'ui.html': `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; }
+    body { background: #f5f5f5; font-size: 13px; color: #333; display: flex; flex-direction: column; height: 100vh; overflow: hidden; min-height: 0; }
+
+    /* 규정 패널 */
+    .rules-panel {
+      background: #fff;
+      border-bottom: 1px solid #eee;
+      overflow: hidden;
+      max-height: 0;
+      transition: max-height 0.25s ease;
+    }
+    .rules-panel.open { max-height: 200px; }
+    .rules-inner { padding: 8px 10px; }
+    .rules-inner label { font-size: 11px; font-weight: 700; color: #888; display: block; margin-bottom: 4px; }
+    .rules-inner textarea {
+      width: 100%;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 12px;
+      resize: none;
+      outline: none;
+      height: 80px;
+      font-family: inherit;
+      line-height: 1.6;
+    }
+    .rules-inner textarea:focus { border-color: #7b61ff; }
+    .rules-inner .hint { font-size: 10px; color: #aaa; margin-top: 3px; }
+    .rules-badge {
+      display: none;
+      background: #ff6b35;
+      color: #fff;
+      border-radius: 8px;
+      padding: 0 5px;
+      font-size: 10px;
+      font-weight: 700;
+      margin-left: 3px;
+    }
+    .rules-badge.visible { display: inline; }
+
+    /* API 키 바 */
+    .top-bar {
+      background: #fff;
+      border-bottom: 1px solid #eee;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .top-bar input {
+      flex: 1;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+    .top-bar input:focus { border-color: #7b61ff; }
+    .btn-figma {
+      background: #f3f0ff;
+      color: #6a50ee;
+      border: 1px solid #e0d9ff;
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn-figma:hover { background: #ebe5ff; }
+    .btn-figma:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-rules {
+      background: none;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      color: #666;
+      white-space: nowrap;
+    }
+    .btn-rules:hover { background: #f5f5f5; }
+
+    /* 이미지 미리보기 */
+    .image-preview-bar {
+      background: #fff;
+      border-bottom: 1px solid #eee;
+      padding: 6px 10px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .image-preview-bar.visible { display: flex; }
+    .preview-thumb {
+      width: 44px; height: 32px;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 1px solid #ddd;
+      cursor: pointer;
+    }
+    .preview-info { flex: 1; font-size: 11px; color: #777; }
+    .preview-info strong { display: block; font-size: 12px; color: #333; }
+    .btn-clear-img {
+      background: none;
+      border: 1px solid #eee;
+      border-radius: 4px;
+      padding: 3px 7px;
+      font-size: 11px;
+      color: #999;
+      cursor: pointer;
+    }
+    .btn-clear-img:hover { background: #f5f5f5; color: #333; }
+
+    /* 빠른 실행 */
+    .quick-bar {
+      background: #fafafa;
+      border-bottom: 1px solid #eee;
+      padding: 5px 8px;
+      display: none;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .quick-bar.visible { display: flex; }
+    .btn-quick {
+      flex: 1;
+      background: #fff;
+      border: 1px solid #e0d9ff;
+      color: #6a50ee;
+      border-radius: 5px;
+      padding: 4px 2px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-quick:hover { background: #f3f0ff; }
+
+    /* 채팅 영역 */
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0; /* flexbox 핵심: 없으면 내용이 길어질 때 아래가 가려짐 */
+    }
+
+    /* 빈 상태 */
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #bbb;
+      text-align: center;
+      gap: 8px;
+      padding: 20px;
+    }
+    .empty-state .icon { font-size: 32px; }
+    .empty-state p { font-size: 12px; line-height: 1.7; }
+
+    /* 채팅 버블 */
+    .bubble-wrap { display: flex; flex-direction: column; gap: 2px; }
+    .bubble {
+      max-width: 90%;
+      padding: 8px 11px;
+      border-radius: 12px;
+      font-size: 13px;
+      line-height: 1.6;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .bubble.user { align-self: flex-end; background: #7b61ff; color: #fff; border-bottom-right-radius: 4px; }
+    .bubble.assistant { align-self: flex-start; background: #fff; border: 1px solid #eee; border-bottom-left-radius: 4px; max-width: 100%; }
+    .bubble.typing { align-self: flex-start; background: #fff; border: 1px solid #eee; border-bottom-left-radius: 4px; color: #aaa; }
+    .bubble table tr:first-child td { background: #f0ecff !important; font-weight: 600; }
+    .bubble img.chat-img { max-width: 180px; max-height: 120px; border-radius: 6px; display: block; margin-bottom: 4px; }
+
+    .bubble-actions { align-self: flex-start; display: flex; gap: 4px; margin-top: 2px; }
+    .action-btn {
+      background: none;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 11px;
+      color: #666;
+      cursor: pointer;
+    }
+    .action-btn:hover { background: #f0f0f0; }
+    .action-btn.purple { border-color: #c5b9ff; color: #7b61ff; }
+    .action-btn.purple:hover { background: #f3f0ff; }
+
+    /* 입력 영역 */
+    .input-wrap {
+      background: #fff;
+      border-top: 1px solid #eee;
+      padding: 8px 10px;
+      flex-shrink: 0;
+    }
+
+    /* 이미지 첨부 미리보기 (입력 전) */
+    .attach-preview {
+      display: none;
+      margin-bottom: 6px;
+      position: relative;
+      width: fit-content;
+    }
+    .attach-preview.visible { display: block; }
+    .attach-preview img {
+      max-width: 100px;
+      max-height: 70px;
+      border-radius: 6px;
+      border: 1px solid #ddd;
+      display: block;
+    }
+    .attach-remove {
+      position: absolute;
+      top: -6px; right: -6px;
+      background: #ff4d4d;
+      color: #fff;
+      border: none;
+      border-radius: 50%;
+      width: 16px; height: 16px;
+      font-size: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .input-row { display: flex; gap: 6px; align-items: flex-end; }
+    .btn-attach {
+      background: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      width: 32px; height: 32px;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .btn-attach:hover { background: #ebe5ff; border-color: #c5b9ff; }
+    #userInput {
+      flex: 1;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      resize: none;
+      outline: none;
+      max-height: 90px;
+      line-height: 1.5;
+      font-family: inherit;
+    }
+    #userInput:focus { border-color: #7b61ff; }
+    .btn-send {
+      background: #7b61ff;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      width: 32px; height: 32px;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .btn-send:hover { background: #6a50ee; }
+    .btn-send:disabled { background: #b8adf7; cursor: not-allowed; }
+
+    .img-toggle {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: #888;
+      margin-bottom: 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .img-toggle input { cursor: pointer; accent-color: #7b61ff; }
+    .img-toggle.off { color: #ccc; }
+
+    /* 교정 패널 */
+    .correct-panel {
+      background: #fff8f0;
+      border: 1px solid #ffd199;
+      border-radius: 8px;
+      padding: 10px;
+      margin: 6px 10px;
+      display: none;
+    }
+    .correct-panel.visible { display: block; }
+    .correct-panel label { font-size: 11px; font-weight: 700; color: #e67e00; display: block; margin-bottom: 5px; }
+    .correct-panel textarea {
+      width: 100%;
+      border: 1px solid #ffd199;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 12px;
+      resize: none;
+      outline: none;
+      height: 80px;
+      font-family: inherit;
+      background: #fff;
+    }
+    .correct-panel textarea:focus { border-color: #e67e00; }
+    .correct-panel .btn-row { display: flex; gap: 6px; margin-top: 6px; }
+    .btn-correct-send {
+      flex: 1;
+      background: #e67e00;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 7px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-correct-send:hover { background: #cf6d00; }
+    .btn-correct-cancel {
+      background: #f5f5f5;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      color: #666;
+    }
+
+    .status-bar { text-align: center; font-size: 11px; color: #aaa; padding: 2px 0 3px; flex-shrink: 0; min-height: 16px; }
+    .status-bar.error { color: #e53e3e; }
+    .status-bar.success { color: #38a169; }
+
+    .spinner { display: inline-block; width: 11px; height: 11px; border: 2px solid #ddd; border-top-color: #7b61ff; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 4px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    input[type="file"] { display: none; }
+  </style>
+</head>
+<body>
+
+  <!-- API 키 + 피그마 가져오기 -->
+  <div class="top-bar">
+    <input type="password" id="apiKey" placeholder="ChatGPT API 키 (sk-...)" />
+    <button class="btn-rules" onclick="toggleRules()">⚙️ 규정<span class="rules-badge" id="rulesBadge">ON</span></button>
+    <button class="btn-figma" id="btnFigma" onclick="extractFromFigma()">📐 피그마 가져오기</button>
+  </div>
+
+  <!-- 교정 규정 패널 -->
+  <div class="rules-panel" id="rulesPanel">
+    <div class="rules-inner">
+      <label>📋 교정 규정 (저장되며 교정 시 자동 적용됩니다)</label>
+      <textarea id="rulesInput" placeholder="예:
+- ~하는지 표현은 사용하지 않음 (→ ~여부로 대체)
+- 합쳐체(~합니다) 사용
+- 영어 단어는 한글로 표기
+- 문장 끝에 마침표 필수"></textarea>
+      <div class="hint">한 줄에 하나씩 규정을 입력하세요. 변경 시 자동 저장됩니다.</div>
+    </div>
+  </div>
+
+  <!-- 이미지 미리보기 바 -->
+  <div class="image-preview-bar" id="imageBar">
+    <img class="preview-thumb" id="imageThumb" src="" onclick="toggleImageFull()" />
+    <div class="preview-info">
+      <strong id="imageName">이미지</strong>
+      <span id="imageCount">준비 완료</span>
+    </div>
+    <button class="btn-clear-img" onclick="clearImages()">✕ 제거</button>
+  </div>
+
+  <!-- 빠른 실행 버튼 -->
+  <div class="quick-bar" id="quickBar">
+    <button class="btn-quick" onclick="quickAction('ocr')">📝 텍스트 그대로 추출</button>
+    <button class="btn-quick" onclick="quickAction('error')">🔍 오류 검토</button>
+    <button class="btn-quick" onclick="quickAction('data')">📊 데이터 정제</button>
+    <button class="btn-quick" onclick="quickAction('correct')">✏️ 내용 교정</button>
+  </div>
+
+  <!-- 교정 텍스트 입력 패널 -->
+  <div class="correct-panel" id="correctPanel">
+    <label>✏️ 교정할 텍스트를 붙여넣으세요</label>
+    <textarea id="correctInput" placeholder="이미지에서 추출한 텍스트나 교정할 내용을 여기에 붙여넣으세요..."></textarea>
+    <div class="btn-row">
+      <button class="btn-correct-send" onclick="sendCorrection()">✏️ 교정 시작</button>
+      <button class="btn-correct-cancel" onclick="hideCorrectPanel()">취소</button>
+    </div>
+  </div>
+
+  <!-- 채팅 -->
+  <div class="chat-area" id="chatArea">
+    <div class="empty-state" id="emptyState">
+      <div class="icon">💬</div>
+      <p>이미지를 추가하고 대화해보세요<br/><br/>
+        <strong>이미지 추가 방법</strong><br/>
+        📎 아래 클립 버튼 클릭<br/>
+        🖼️ 이미지 드래그&드롭<br/>
+        📋 Ctrl+V 붙여넣기<br/>
+        📐 피그마에서 가져오기
+      </p>
+    </div>
+  </div>
+
+  <div class="status-bar" id="statusBar"></div>
+
+  <!-- 입력 영역 -->
+  <div class="input-wrap" id="inputWrap">
+    <div class="attach-preview" id="attachPreview">
+      <img id="attachThumb" src="" alt="" />
+      <button class="attach-remove" onclick="removeAttach()">✕</button>
+    </div>
+    <label class="img-toggle hidden" id="imgToggleWrap">
+      <input type="checkbox" id="imgToggle" checked onchange="updateImgToggle()" />
+      <span id="imgToggleLabel">🖼️ 이미지 참고해서 답변</span>
+    </label>
+    <div class="input-row">
+      <button class="btn-attach" onclick="document.getElementById('fileInput').click()" title="이미지 첨부">📎</button>
+      <input type="file" id="fileInput" accept="image/*" onchange="onFileSelect(event)" />
+      <textarea id="userInput" placeholder="메시지를 입력하세요... (Enter 전송, Shift+Enter 줄바꿈)" rows="1"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <button class="btn-send" id="btnSend" onclick="sendMessage()">↑</button>
+    </div>
+  </div>
+
+<script>
+  let loadedImages = [];
+  let attachedImage = null;
+  let chatHistory = [];
+  let isLoading = false;
+  let correctionRules = '- ~하는지 표현은 사용하지 않음 (→ ~여부로 대체)';
+
+  // 드래그 & 드롭
+  document.addEventListener('dragover', e => { e.preventDefault(); });
+  document.addEventListener('drop', e => {
+    e.preventDefault();
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) loadImageFile(file);
+  });
+
+  // Ctrl+V 붙여넣기
+  document.addEventListener('paste', e => {
+    const items = e.clipboardData.items;
+    for (const item of items) {
+      if (item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) loadImageFile(file);
+        break;
+      }
+    }
+  });
+
+  window.onload = () => {
+    document.getElementById('apiKey').addEventListener('change', () => {
+      const key = document.getElementById('apiKey').value.trim();
+      if (key) parent.postMessage({ pluginMessage: { type: 'save-key', key } }, '*');
+    });
+
+    document.getElementById('rulesInput').addEventListener('input', () => {
+      correctionRules = document.getElementById('rulesInput').value.trim();
+      parent.postMessage({ pluginMessage: { type: 'save-rules', rules: correctionRules } }, '*');
+      updateRulesBadge();
+    });
+
+    // 기본 규정 설정
+    document.getElementById('rulesInput').value = correctionRules;
+    updateRulesBadge();
+  };
+
+  function toggleRules() {
+    const panel = document.getElementById('rulesPanel');
+    panel.classList.toggle('open');
+  }
+
+  function updateRulesBadge() {
+    const badge = document.getElementById('rulesBadge');
+    badge.classList.toggle('visible', correctionRules.trim().length > 0);
+  }
+
+  function loadImageFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const dataUrl = e.target.result;
+      const base64 = dataUrl.split(',')[1];
+      attachedImage = { base64, name: file.name || '업로드 이미지', dataUrl };
+      document.getElementById('attachThumb').src = dataUrl;
+      document.getElementById('attachPreview').classList.add('visible');
+      setStatus('');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function onFileSelect(e) {
+    const file = e.target.files[0];
+    if (file) loadImageFile(file);
+    e.target.value = '';
+  }
+
+  function removeAttach() {
+    attachedImage = null;
+    document.getElementById('attachPreview').classList.remove('visible');
+    document.getElementById('attachThumb').src = '';
+  }
+
+  function extractFromFigma() {
+    const btn = document.getElementById('btnFigma');
+    btn.disabled = true;
+    btn.textContent = '⏳ 가져오는 중...';
+    setStatus('');
+    parent.postMessage({ pluginMessage: { type: 'extract' } }, '*');
+  }
+
+  function clearImages() {
+    loadedImages = [];
+    chatHistory = [];
+    document.getElementById('imageBar').classList.remove('visible');
+    document.getElementById('quickBar').classList.remove('visible');
+    const chatArea = document.getElementById('chatArea');
+    chatArea.innerHTML = '';
+    chatArea.appendChild(makeEmptyState());
+    setStatus('');
+  }
+
+  function makeEmptyState() {
+    const div = document.createElement('div');
+    div.className = 'empty-state';
+    div.id = 'emptyState';
+    div.innerHTML = \`<div class="icon">💬</div><p>이미지를 추가하고 대화해보세요<br/><br/><strong>이미지 추가 방법</strong><br/>📎 아래 클립 버튼 클릭<br/>🖼️ 이미지 드래그&드롭<br/>📋 Ctrl+V 붙여넣기<br/>📐 피그마에서 가져오기</p>\`;
+    return div;
+  }
+
+  function toggleImageFull() {
+    const thumb = document.getElementById('imageThumb');
+    thumb.style.maxWidth = thumb.style.maxWidth === '100%' ? '44px' : '100%';
+    thumb.style.maxHeight = thumb.style.maxWidth === '100%' ? 'none' : '32px';
+  }
+
+  const QUICK_PROMPTS = {
+    ocr: \`이 이미지에 있는 모든 텍스트를 글자 하나하나 정확하게 그대로 옮겨주세요.
+
+규칙:
+- 절대 수정, 요약, 번역하지 말 것
+- 오타가 있어도 오타 그대로 옮길 것
+- 줄바꿈, 띄어쓰기, 들여쓰기 원본과 동일하게
+- 숫자, 특수문자, 영문 모두 정확히 포함
+- 표나 목록은 형식 그대로 유지\`,
+
+    error: \`이 이미지의 내용을 QA 관점에서 검토해주세요.
+오류, 오타, 불일치, 누락된 내용을 번호 목록으로 정리하고 각 항목에 수정 제안을 포함해주세요.
+표 형태로 정리할 수 있으면 표로 보여주세요.\`,
+
+    data: \`이 이미지에서 데이터를 추출하고 정제해주세요.
+결과를 반드시 마크다운 표(| 구분) 형식으로 출력해주세요.
+엑셀에 바로 붙여넣을 수 있도록 깔끔하게 정리해주세요.\`,
+
+    correct: null  // 아래 getCorrectionPrompt() 에서 동적으로 생성
+  };
+
+  function getCorrectionPrompt() {
+    const rulesSection = correctionRules.trim()
+      ? \`\\n\\n[교정 규정 - 반드시 준수]\\n\${correctionRules.trim()}\`
+      : '';
+    return \`이 이미지에 있는 텍스트를 교정해주세요.\${rulesSection}
+
+반드시 아래 형식으로만 출력하세요:
+
+===교정본===
+(교정된 전체 텍스트. 수정된 단어/구절은 ★수정내용★ 으로 표시)
+
+===변경사항===
+1. 원본내용 → 교정내용 (이유)
+2. ...\`;
+  }
+
+  function quickAction(type) {
+    if (type === 'correct') {
+      runCorrection();
+      return;
+    }
+    const input = document.getElementById('userInput');
+    input.value = QUICK_PROMPTS[type];
+    autoResize(input);
+    sendMessage();
+  }
+
+  async function runCorrection() {
+    const apiKey = document.getElementById('apiKey').value.trim();
+    if (!apiKey) { alert('API 키를 먼저 입력해주세요!'); return; }
+
+    const msgImage = loadedImages.length > 0 ? loadedImages[0] : null;
+    if (!msgImage) { alert('먼저 이미지를 가져와주세요!'); return; }
+    if (isLoading) return;
+
+    isLoading = true;
+    document.getElementById('btnSend').disabled = true;
+
+    const rulesSection = correctionRules.trim()
+      ? \`\\n\\n[교정 규정 - 반드시 준수]\\n\${correctionRules.trim()}\`
+      : '';
+
+    const empty = document.getElementById('emptyState');
+    if (empty) empty.remove();
+
+    // 1단계: 이미지에서 텍스트 추출
+    addBubble('user', '✏️ 내용 교정 시작');
+    addTypingWithId('step1');
+    setStatus('1단계: 이미지에서 텍스트 추출 중...');
+
+    let extractedText = '';
+    try {
+      const mime = msgImage.mime || 'image/png';
+      const r1 = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': \`Bearer \${apiKey}\` },
+        body: JSON.stringify({
+          model: 'gpt-4o',
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'image_url', image_url: { url: \`data:\${mime};base64,\${msgImage.base64}\`, detail: 'high' } },
+              { type: 'text', text: '이 이미지에 있는 모든 텍스트를 줄바꿈과 띄어쓰기를 유지하며 그대로 추출해주세요. 다른 설명 없이 텍스트만 출력하세요.' }
+            ]
+          }],
+          temperature: 0,
+          max_tokens: 2000
+        })
+      });
+
+      removeTypingById('step1');
+
+      if (!r1.ok) {
+        const e = await r1.json();
+        throw new Error(e.error?.message || \`HTTP \${r1.status}\`);
+      }
+
+      const d1 = await r1.json();
+      extractedText = d1.choices[0].message.content;
+      addBubble('assistant', \`📝 추출된 텍스트:\\n\${extractedText}\`, null, false);
+
+    } catch (e) {
+      removeTypingById('step1');
+      setStatus('텍스트 추출 실패: ' + e.message, true);
+      isLoading = false;
+      document.getElementById('btnSend').disabled = false;
+      return;
+    }
+
+    // 2단계: 추출된 텍스트만으로 교정 (이미지 없이)
+    addTypingWithId('step2');
+    setStatus('2단계: 교정 중...');
+
+    try {
+      const r2 = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': \`Bearer \${apiKey}\` },
+        body: JSON.stringify({
+          model: 'gpt-4o',
+          messages: [
+            { role: 'system', content: 'QA 문서 교정 전문가입니다. 지시한 형식을 반드시 따릅니다. 한국어로 답변합니다.' },
+            { role: 'user', content: \`아래 텍스트를 교정해주세요.\${rulesSection}
+
+출력 규칙 (반드시 준수):
+- 원본의 표, 줄바꿈, 들여쓰기, 구조를 완전히 그대로 유지
+- 수정된 단어나 구절만 ★교정내용★ 으로 감싸기
+- 수정 없는 부분은 원문 그대로
+- 설명, 머리말, 추가 문장 없이 교정된 텍스트만 출력
+
+[교정할 텍스트]
+\${extractedText}\` }
+          ],
+          temperature: 0.1,
+          max_tokens: 3000
+        })
+      });
+
+      removeTypingById('step2');
+
+      if (!r2.ok) {
+        const e = await r2.json();
+        throw new Error(e.error?.message || \`HTTP \${r2.status}\`);
+      }
+
+      const d2 = await r2.json();
+      const reply = d2.choices[0].message.content;
+      const segments = parseStarMarkers(reply);
+      addCorrectionBubble(reply, segments);
+      setStatus('');
+
+    } catch (e) {
+      removeTypingById('step2');
+      setStatus('교정 실패: ' + e.message, true);
+    } finally {
+      isLoading = false;
+      document.getElementById('btnSend').disabled = false;
+    }
+  }
+
+  function addTypingWithId(id) {
+    const chatArea = document.getElementById('chatArea');
+    const b = document.createElement('div');
+    b.className = 'bubble typing';
+    b.id = 'typing_' + id;
+    b.innerHTML = '<span class="spinner"></span>처리 중...';
+    chatArea.appendChild(b);
+    chatArea.scrollTop = chatArea.scrollHeight;
+  }
+
+  function removeTypingById(id) {
+    const b = document.getElementById('typing_' + id);
+    if (b) b.remove();
+  }
+
+  // 교정 패널은 숨김 (사용 안 함)
+  function showCorrectPanel() {}
+  function hideCorrectPanel() {
+    document.getElementById('correctPanel').classList.remove('visible');
+  }
+
+  async function sendCorrection() {
+    const apiKey = document.getElementById('apiKey').value.trim();
+    if (!apiKey) { alert('API 키를 먼저 입력해주세요!'); return; }
+
+    const rawText = document.getElementById('correctInput').value.trim();
+    if (!rawText) { alert('교정할 텍스트를 입력해주세요!'); return; }
+
+    hideCorrectPanel();
+
+    const rulesSection = correctionRules.trim()
+      ? \`\\n\\n[반드시 지켜야 할 교정 규정]\\n\${correctionRules.trim()}\`
+      : '';
+
+    const prompt = \`아래 텍스트를 교정해주세요.\${rulesSection}
+
+[출력 형식 - 반드시 이 순서대로]
+1. 교정본 (전체 텍스트를 교정한 결과만 출력, 수정된 단어는 ★앞뒤★로 표시)
+2. 교정 목록 (번호 매겨서: 원본 → 교정, 이유)
+
+[교정할 텍스트]
+\${rawText}\`;
+
+    addBubble('user', \`✏️ 교정 요청:\\n\${rawText.slice(0, 100)}\${rawText.length > 100 ? '...' : ''}\`);
+    isLoading = true;
+    document.getElementById('btnSend').disabled = true;
+    addTyping();
+
+    try {
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': \`Bearer \${apiKey}\` },
+        body: JSON.stringify({
+          model: 'gpt-4o',
+          messages: [
+            { role: 'system', content: 'QA 문서 교정 전문가입니다. 지시한 형식을 반드시 따릅니다. 한국어로 답변합니다.' },
+            { role: 'user', content: prompt }
+          ],
+          temperature: 0.1,
+          max_tokens: 3000
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error?.message || \`HTTP \${res.status}\`);
+      }
+
+      const data = await res.json();
+      const reply = data.choices[0].message.content;
+      removeTyping();
+
+      // ★...★ 파싱해서 빨간색 표시
+      const parsed = parseStarMarkers(reply);
+      addCorrectionBubble(reply, parsed);
+
+    } catch (e) {
+      removeTyping();
+      setStatus('오류: ' + e.message, true);
+    } finally {
+      isLoading = false;
+      document.getElementById('btnSend').disabled = false;
+    }
+  }
+
+  // ★...★ 파싱
+  function parseStarMarkers(text) {
+    const segments = [];
+    const regex = /★([^★]+)★/g;
+    let last = 0, match;
+    while ((match = regex.exec(text)) !== null) {
+      if (match.index > last) segments.push({ text: text.slice(last, match.index), red: false });
+      segments.push({ text: match[1], red: true });
+      last = match.index + match[0].length;
+    }
+    if (last < text.length) segments.push({ text: text.slice(last), red: false });
+    return segments;
+  }
+
+  // 텍스트에 ★마커★ 빨간색으로 렌더링
+  function renderMarked(text, container) {
+    const regex = /★([^★]+)★/g;
+    let last = 0, match;
+    while ((match = regex.exec(text)) !== null) {
+      if (match.index > last) {
+        container.appendChild(document.createTextNode(text.slice(last, match.index)));
+      }
+      const span = document.createElement('span');
+      span.textContent = match[1];
+      span.style.cssText = 'color:#e53e3e;font-weight:700;';
+      container.appendChild(span);
+      last = match.index + match[0].length;
+    }
+    if (last < text.length) {
+      container.appendChild(document.createTextNode(text.slice(last)));
+    }
+  }
+
+  // 교정 결과 버블 - 표 구조 유지
+  function addCorrectionBubble(rawText, segments) {
+    const chatArea = document.getElementById('chatArea');
+    const empty = document.getElementById('emptyState');
+    if (empty) empty.remove();
+
+    const wrap = document.createElement('div');
+    wrap.className = 'bubble-wrap';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble assistant';
+    bubble.style.maxWidth = '100%';
+    bubble.style.padding = '10px';
+
+    const lines = rawText.split('\\n');
+    const isTable = lines.filter(l => l.trim().startsWith('|')).length > 2;
+
+    if (isTable) {
+      // 표 형식으로 렌더링
+      const table = document.createElement('table');
+      table.style.cssText = 'width:100%;border-collapse:collapse;font-size:11px;word-break:break-all;';
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        if (trimmed.match(/^\\|[\\s\\-|:]+\\|$/)) continue; // 구분선 제거
+
+        if (trimmed.startsWith('|')) {
+          const row = document.createElement('tr');
+          const cells = trimmed.split('|').filter((_, i, arr) => i > 0 && i < arr.length - 1);
+          cells.forEach((cell, idx) => {
+            const td = document.createElement('td');
+            td.style.cssText = 'border:1px solid #ddd;padding:4px 6px;vertical-align:top;line-height:1.5;';
+            if (idx === 0) td.style.background = '#f9f9f9';
+            renderMarked(cell.trim(), td);
+            row.appendChild(td);
+          });
+          table.appendChild(row);
+        } else {
+          // 표 밖 텍스트
+          const p = document.createElement('p');
+          p.style.cssText = 'margin:4px 0;font-size:12px;line-height:1.6;white-space:pre-wrap;';
+          renderMarked(trimmed, p);
+          bubble.appendChild(p);
+        }
+      }
+      if (table.rows.length > 0) bubble.appendChild(table);
+    } else {
+      // 일반 텍스트 - 줄바꿈·띄어쓰기 그대로
+      const pre = document.createElement('pre');
+      pre.style.cssText = 'white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:12px;line-height:1.6;margin:0;';
+      renderMarked(rawText, pre);
+      bubble.appendChild(pre);
+    }
+
+    wrap.appendChild(bubble);
+
+    const actions = document.createElement('div');
+    actions.className = 'bubble-actions';
+    actions.dataset.text = rawText;
+    actions.dataset.segments = JSON.stringify(segments);
+    actions.innerHTML = \`
+      <button class="action-btn purple" onclick="insertCorrectionNew(this)">🔴 빨간글씨로 피그마 삽입</button>
+      <button class="action-btn" onclick="copyText(this)">📋 복사</button>
+    \`;
+    wrap.appendChild(actions);
+
+    chatArea.appendChild(wrap);
+    chatArea.scrollTop = chatArea.scrollHeight;
+  }
+
+  function insertCorrectionNew(btn) {
+    const segments = JSON.parse(btn.closest('.bubble-wrap').querySelector('.bubble-actions').dataset.segments);
+    parent.postMessage({ pluginMessage: { type: 'insert-correction', segments } }, '*');
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 90) + 'px';
+  }
+
+  function setStatus(msg, isError) {
+    const bar = document.getElementById('statusBar');
+    bar.textContent = msg;
+    bar.className = 'status-bar' + (isError ? ' error' : (msg ? '' : ''));
+  }
+
+  function addBubble(role, text, imgSrc, showActions) {
+    const chatArea = document.getElementById('chatArea');
+    const empty = document.getElementById('emptyState');
+    if (empty) empty.remove();
+
+    const wrap = document.createElement('div');
+    wrap.className = 'bubble-wrap';
+
+    const bubble = document.createElement('div');
+    bubble.className = \`bubble \${role}\`;
+
+    if (imgSrc) {
+      const img = document.createElement('img');
+      img.className = 'chat-img';
+      img.src = imgSrc;
+      bubble.appendChild(img);
+    }
+
+    const textNode = document.createTextNode(text || '');
+    bubble.appendChild(textNode);
+    wrap.appendChild(bubble);
+
+    if (showActions && role === 'assistant' && text) {
+      const hasCorrection = /\\[R:[^\\]]*\\]/.test(text);
+      const hasTable = text.includes('|');
+      const actions = document.createElement('div');
+      actions.className = 'bubble-actions';
+      actions.dataset.text = text;
+
+      let btns = '';
+      if (hasCorrection) {
+        btns += \`<button class="action-btn purple" onclick="insertCorrection(this)">🔴 빨간글씨로 피그마 삽입</button>\`;
+      } else {
+        btns += \`<button class="action-btn purple" onclick="insertToFigma(this)">📌 피그마 삽입</button>\`;
+      }
+      if (hasTable) {
+        btns += \`<button class="action-btn" onclick="copyAsExcel(this)" title="엑셀에 바로 붙여넣기 가능">📊 Excel 복사</button>\`;
+      }
+      btns += \`<button class="action-btn" onclick="copyText(this)">📋 복사</button>\`;
+      actions.innerHTML = btns;
+      wrap.appendChild(actions);
+    }
+
+    chatArea.appendChild(wrap);
+    chatArea.scrollTop = chatArea.scrollHeight;
+    return bubble;
+  }
+
+  function addTyping() {
+    const chatArea = document.getElementById('chatArea');
+    const b = document.createElement('div');
+    b.className = 'bubble typing';
+    b.id = 'typingBubble';
+    b.innerHTML = '<span class="spinner"></span>답변 작성 중...';
+    chatArea.appendChild(b);
+    chatArea.scrollTop = chatArea.scrollHeight;
+  }
+
+  function removeTyping() {
+    const b = document.getElementById('typingBubble');
+    if (b) b.remove();
+  }
+
+  async function sendMessage() {
+    if (isLoading) return;
+
+    const apiKey = document.getElementById('apiKey').value.trim();
+    if (!apiKey) { alert('API 키를 먼저 입력해주세요!'); return; }
+
+    const input = document.getElementById('userInput');
+    const text = input.value.trim();
+
+    // 이미지나 텍스트 중 하나는 있어야 함
+    const hasImg = attachedImage || loadedImages.length > 0;
+    if (!text && !hasImg) return;
+    if (!hasImg && !text) return;
+
+    // 이미지 토글 확인
+    const useImage = document.getElementById('imgToggle').checked;
+    const msgImage = useImage ? (attachedImage || (loadedImages.length > 0 ? loadedImages[0] : null)) : attachedImage;
+
+    input.value = '';
+    input.style.height = 'auto';
+    isLoading = true;
+    document.getElementById('btnSend').disabled = true;
+
+    // 사용자 버블 표시
+    const displayText = text || '(이미지 분석 요청)';
+    addBubble('user', displayText, attachedImage ? attachedImage.dataUrl : null);
+
+    // 피그마 이미지가 없고 첨부 이미지가 있으면 로드된 이미지로 설정
+    if (attachedImage && loadedImages.length === 0) {
+      loadedImages = [attachedImage];
+      showImageBar(attachedImage);
+    }
+
+    // 첨부 초기화
+    removeAttach();
+
+    chatHistory.push({ role: 'user', text, imageBase64: msgImage ? msgImage.base64 : null });
+    addTyping();
+
+    try {
+      const messages = buildMessages(text, msgImage);
+      const res = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': \`Bearer \${apiKey}\` },
+        body: JSON.stringify({ model: 'gpt-4o', messages, temperature: 0.2, max_tokens: 3000 })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error?.message || \`HTTP \${res.status}\`);
+      }
+
+      const data = await res.json();
+      const reply = data.choices[0].message.content;
+
+      removeTyping();
+
+      // 교정 결과면 ★...★ 파싱해서 빨간색으로 표시
+      if (reply.includes('===교정본===') || reply.includes('★')) {
+        const segments = parseStarMarkers(reply);
+        addCorrectionBubble(reply, segments);
+      } else {
+        addBubble('assistant', reply, null, true);
+      }
+      chatHistory.push({ role: 'assistant', text: reply });
+      setStatus('');
+    } catch (e) {
+      removeTyping();
+      setStatus('오류: ' + e.message, true);
+    } finally {
+      isLoading = false;
+      document.getElementById('btnSend').disabled = false;
+    }
+  }
+
+  function buildMessages(userText, msgImage) {
+    const system = {
+      role: 'system',
+      content: 'QA 문서 검토 및 텍스트 교정 전문가입니다. 이미지가 있으면 이미지를 분석하고, 없으면 텍스트 질문에 답변합니다. 텍스트 추출 시 한 글자도 빠뜨리지 않습니다. 규정 작성, 문서 교정, 데이터 정제 등 다양한 요청을 처리합니다. 항상 한국어로 답변합니다.'
+    };
+
+    // 이전 대화 내역 (이미지 없이 텍스트만)
+    const history = chatHistory.slice(0, -1).map(h => ({
+      role: h.role,
+      content: h.text || ''
+    }));
+
+    // 현재 메시지 구성
+    const content = [];
+
+    if (msgImage) {
+      const mime = msgImage.mime || 'image/png';
+      content.push({
+        type: 'image_url',
+        image_url: { url: \`data:\${mime};base64,\${msgImage.base64}\`, detail: 'high' }
+      });
+    }
+
+    if (userText) {
+      content.push({ type: 'text', text: userText });
+    } else {
+      content.push({ type: 'text', text: '이 이미지에 대해 설명해주세요.' });
+    }
+
+    return [system, ...history, { role: 'user', content }];
+  }
+
+  function showImageBar(img) {
+    document.getElementById('imageThumb').src = img.dataUrl || \`data:image/png;base64,\${img.base64}\`;
+    document.getElementById('imageName').textContent = img.name || '이미지';
+    document.getElementById('imageCount').textContent = loadedImages.length > 1 ? \`외 \${loadedImages.length - 1}개\` : '준비 완료';
+    document.getElementById('imageBar').classList.add('visible');
+    document.getElementById('quickBar').classList.add('visible');
+    document.getElementById('imgToggleWrap').classList.remove('hidden');
+  }
+
+  function updateImgToggle() {
+    const on = document.getElementById('imgToggle').checked;
+    const wrap = document.getElementById('imgToggleWrap');
+    const label = document.getElementById('imgToggleLabel');
+    wrap.classList.toggle('off', !on);
+    label.textContent = on ? '🖼️ 이미지 참고해서 답변' : '💬 이미지 무시하고 답변 (텍스트만)';
+  }
+
+  function insertToFigma(btn) {
+    const text = btn.closest('.bubble-wrap').querySelector('.bubble-actions').dataset.text;
+    parent.postMessage({ pluginMessage: { type: 'insert-text', text } }, '*');
+  }
+
+  // [R:교정내용] 파싱 → 빨간 텍스트로 피그마 삽입
+  function insertCorrection(btn) {
+    const raw = btn.closest('.bubble-wrap').querySelector('.bubble-actions').dataset.text;
+    const segments = [];
+    const regex = /\\[R:([^\\]]*)\\]/g;
+    let last = 0, match;
+
+    while ((match = regex.exec(raw)) !== null) {
+      if (match.index > last) {
+        segments.push({ text: raw.slice(last, match.index), red: false });
+      }
+      if (match[1]) {
+        segments.push({ text: match[1], red: true });
+      }
+      last = match.index + match[0].length;
+    }
+    if (last < raw.length) {
+      segments.push({ text: raw.slice(last), red: false });
+    }
+
+    parent.postMessage({ pluginMessage: { type: 'insert-correction', segments } }, '*');
+  }
+
+  // 마크다운 표를 TSV로 변환해서 복사 (엑셀 붙여넣기용)
+  function copyAsExcel(btn) {
+    const text = btn.closest('.bubble-wrap').querySelector('.bubble-actions').dataset.text;
+    const lines = text.split('\\n');
+    const tsv = lines
+      .filter(line => line.includes('|') && !line.match(/^\\s*\\|[-:\\s|]+\\|\\s*$/))
+      .map(line =>
+        line.split('|')
+          .map(c => c.trim())
+          .filter((_, i, arr) => i > 0 && i < arr.length - 1)
+          .join('\\t')
+      )
+      .join('\\n');
+
+    const result = tsv || text;
+    navigator.clipboard.writeText(result).then(() => {
+      btn.textContent = '✅ 복사됨';
+      setTimeout(() => { btn.textContent = '📊 Excel 복사'; }, 1500);
+    });
+  }
+
+  function copyText(btn) {
+    const text = btn.closest('.bubble-wrap').querySelector('.bubble-actions').dataset.text;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✅ 복사됨';
+      setTimeout(() => { btn.textContent = '📋 복사'; }, 1500);
+    });
+  }
+
+  window.onmessage = (event) => {
+    const msg = event.data.pluginMessage;
+    if (!msg) return;
+
+    if (msg.type === 'load-key') {
+      document.getElementById('apiKey').value = msg.key;
+    }
+
+    if (msg.type === 'load-rules') {
+      correctionRules = msg.rules;
+      document.getElementById('rulesInput').value = msg.rules;
+      updateRulesBadge();
+    }
+
+    const figmaBtn = document.getElementById('btnFigma');
+
+    if (msg.type === 'selection-changed') {
+      const figmaBtn = document.getElementById('btnFigma');
+      if (msg.count > 0) {
+        figmaBtn.textContent = \`📐 "\${msg.name}" 가져오기\`;
+        figmaBtn.style.background = '#e8f5e9';
+        figmaBtn.style.borderColor = '#81c784';
+        figmaBtn.style.color = '#2e7d32';
+      } else {
+        figmaBtn.textContent = '📐 피그마 가져오기';
+        figmaBtn.style.background = '';
+        figmaBtn.style.borderColor = '';
+        figmaBtn.style.color = '';
+      }
+    }
+
+    if (msg.type === 'extract-progress') {
+      figmaBtn.disabled = true;
+      figmaBtn.textContent = '⏳ ' + msg.message;
+    }
+
+    if (msg.type === 'extracted') {
+      figmaBtn.disabled = false;
+      figmaBtn.textContent = '📐 피그마';
+
+      loadedImages = msg.images.map(img => ({ ...img, dataUrl: \`data:\${img.mime || 'image/png'};base64,\${img.base64}\` }));
+      chatHistory = [];
+      showImageBar(loadedImages[0]);
+
+      const chatArea = document.getElementById('chatArea');
+      chatArea.innerHTML = '';
+      addBubble('assistant', \`피그마에서 이미지 \${loadedImages.length}개를 가져왔어요!\\n아래 버튼으로 바로 시작하거나 직접 질문해주세요.\`, null, false);
+      setStatus('');
+    }
+
+    if (msg.type === 'extract-error') {
+      figmaBtn.disabled = false;
+      figmaBtn.textContent = '📐 피그마';
+      setStatus('⚠️ ' + msg.message, true);
+    }
+
+    if (msg.type === 'insert-success') {
+      setStatus('✅ 피그마에 삽입 완료!');
+      setTimeout(() => setStatus(''), 2000);
+    }
+
+    if (msg.type === 'insert-error') {
+      setStatus('❌ ' + msg.message, true);
+    }
+  };
+</script>
+</body>
+</html>
+`
+  };
+
+  function download(filename) {
+    const content = FILES[filename];
+    const blob = new Blob([content], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+  }
+
+  function downloadAll() {
+    const keys = Object.keys(FILES);
+    keys.forEach((f, i) => {
+      setTimeout(() => download(f), 200 * i);
+    });
+  }
+</script>
+</body>
+</html>
